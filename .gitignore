@@ -1,0 +1,21 @@
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Modelos entrenados localmente (regenerables con --train)
+artifacts/*.keras
+artifacts/*.joblib
+artifacts/*.json
+!artifacts/.gitkeep
+
+# Sistema operativo
+.DS_Store

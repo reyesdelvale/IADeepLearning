@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IADeepLearning — Red Neuronal MLP de Riesgo Operativo</title>
+  <style>
+    :root {
+      --bg: #f4f3fa;
+      --surface: #ffffff;
+      --soft: #faf9fe;
+      --border: #dfdcf0;
+      --text: #1b1730;
+      --muted: #5d5878;
+      --accent: #7c3aed;
+      --accent-hover: #6d28d9;
+      --ok-bg: #ecfdf3; --ok-bd: #a6f4c5; --ok-tx: #067647;
+      --warn-bg: #fff7ed; --warn-bd: #fed7aa; --warn-tx: #b54708;
+      --danger-bg: #fef2f2; --danger-bd: #fecaca; --danger-tx: #b42318;
+      --radius: 12px;
+      --shadow: 0 8px 24px rgba(27, 23, 48, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: linear-gradient(120deg, #1e1b4b, #5b21b6);
+      color: #fff;
+      padding: 20px 28px;
+    }
+    .header-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header p { margin: 4px 0 0; color: #ddd6fe; font-size: 0.9rem; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; }
+
+    .container { max-width: 1260px; margin: 22px auto 40px; padding: 0 20px; }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(330px, 1fr) minmax(380px, 1.25fr);
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 22px;
+    }
+    .card h2 { margin: 0 0 6px; font-size: 1.06rem; }
+    .subtitle { margin: 0 0 14px; color: var(--muted); font-size: 0.87rem; }
+
+    .examples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--soft);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip:hover { background: #ede9fe; border-color: #a78bfa; color: var(--accent-hover); }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
+    }
+    label { display: block; font-size: 0.81rem; font-weight: 600; margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font: inherit;
+      font-size: 0.9rem;
+    }
+
+    .actions { display: flex; gap: 10px; margin-top: 16px; }
+    button.primary {
+      flex: 1;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 16px;
+      font-weight: 600;
+      font-size: 0.93rem;
+      cursor: pointer;
+    }
+    button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+    button.secondary {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .badge.ok { background: var(--ok-bg); border-color: var(--ok-bd); color: var(--ok-tx); }
+    .badge.warn { background: var(--warn-bg); border-color: var(--warn-bd); color: var(--warn-tx); }
+    .badge.danger { background: var(--danger-bg); border-color: var(--danger-bd); color: var(--danger-tx); }
+    .badge.neutral { background: #eef2f7; border-color: #d7dfeb; color: #334155; }
+
+    .pred-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 10px;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .pred-title { font-size: 1.35rem; font-weight: 800; line-height: 1.2; }
+
+    .prob-row {
+      display: grid;
+      grid-template-columns: 150px 1fr 54px;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.84rem;
+    }
+    .bar-track { height: 10px; border-radius: 999px; background: #e5e7eb; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .bar-fill.c0 { background: #10b981; }
+    .bar-fill.c1 { background: #f59e0b; }
+    .bar-fill.c2 { background: #ef4444; }
+
+    .signal-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 6px;
+      font-size: 0.84rem;
+      background: var(--soft);
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 600px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+      text-align: center;
+    }
+    .kpi-val { font-size: 1.22rem; font-weight: 800; color: var(--accent); }
+    .kpi-lbl { font-size: 0.74rem; color: var(--muted); }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 820px) { .two-col { grid-template-columns: 1fr; } }
+
+    .chart-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      background: var(--soft);
+    }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 0.73rem; text-transform: uppercase; }
+    td.diag { background: #ede9fe; font-weight: 700; color: #4c1d95; }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      background: var(--soft);
+    }
+    .error-banner {
+      display: none;
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-bd);
+      color: var(--danger-tx);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>IADeepLearning — Red Neuronal Profunda (MLP) de Riesgo Operativo</h1>
+        <p>Clasificación Multiclase (Normal / Anomalía Operativa / Riesgo Crítico) en TensorFlow / Keras con BatchNorm + Dropout</p>
+      </div>
+      <div class="pill">
+        <span class="dot"></span>
+        <span id="modelPill">Cargando MLP Keras...</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="grid">
+      <section class="card" aria-label="Ingreso de evento operativo">
+        <h2>1. Evaluar Evento de Riesgo Operativo</h2>
+        <p class="subtitle">Selecciona un escenario rápido o ajusta las 8 variables operativas para consultar a la Red Neuronal MLP.</p>
+
+        <div class="examples" id="presetChips"></div>
+
+        <form id="eventForm">
+          <div class="form-grid">
+            <div>
+              <label for="tx_amount_usd">Monto operativo (USD)</label>
+              <input id="tx_amount_usd" type="number" step="1" min="0" value="320" required />
+            </div>
+            <div>
+              <label for="deviation_pct">Desviación línea base (%)</label>
+              <input id="deviation_pct" type="number" step="0.5" min="0" max="1000" value="8" required />
+            </div>
+            <div>
+              <label for="control_failures_30d">Fallas de control (30d)</label>
+              <input id="control_failures_30d" type="number" min="0" max="100" value="0" required />
+            </div>
+            <div>
+              <label for="manual_overrides">Anulaciones manuales</label>
+              <input id="manual_overrides" type="number" min="0" max="100" value="0" required />
+            </div>
+            <div>
+              <label for="after_hours_activity">Fuera de horario</label>
+              <select id="after_hours_activity">
+                <option value="0">No (0)</option>
+                <option value="1">Sí (1)</option>
+              </select>
+            </div>
+            <div>
+              <label for="privileged_access">Acceso privilegiado</label>
+              <select id="privileged_access">
+                <option value="0">No (0)</option>
+                <option value="1">Sí (1)</option>
+              </select>
+            </div>
+            <div>
+              <label for="third_party_exposure">Exposición a tercero</label>
+              <select id="third_party_exposure">
+                <option value="0">No (0)</option>
+                <option value="1">Sí (1)</option>
+              </select>
+            </div>
+            <div>
+              <label for="unresolved_alerts">Alertas sin cerrar</label>
+              <input id="unresolved_alerts" type="number" min="0" max="100" value="0" required />
+            </div>
+          </div>
+
+          <div class="error-banner" id="errorBanner" role="alert"></div>
+
+          <div class="actions">
+            <button type="submit" class="primary" id="predictBtn">Clasificar con Red Neuronal MLP</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card" aria-label="Inferencia Multiclase">
+        <h2>2. Clasificación Multiclase (Probabilidades Softmax)</h2>
+        <p class="subtitle">Distribución de probabilidad en las 3 clases de riesgo operativo y señales activas.</p>
+        <div id="predictionOutput">
+          <div class="empty-state">Selecciona un escenario o pulsa "Clasificar con Red Neuronal MLP" para evaluar en vivo.</div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card" aria-label="Métricas de la MLP">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <div>
+          <h2>3. Entrenamiento, Curvas de Aprendizaje y Arquitectura MLP</h2>
+          <p class="subtitle" style="margin-bottom:0;">Dense(64) → BatchNorm → Dropout(0.30) → Dense(32) → BatchNorm → Dropout(0.25) → Dense(16) → Softmax(3).</p>
+        </div>
+        <button type="button" class="secondary" id="retrainBtn">Re-entrenar MLP</button>
+      </div>
+
+      <div class="kpi-row" id="kpiRow"></div>
+
+      <div class="two-col">
+        <div class="chart-box" id="chartBox"></div>
+        <div class="chart-box">
+          <div style="font-size:0.78rem; font-weight:700; color:var(--muted); margin-bottom:6px;">
+            Matriz de Confusión (Test Set: Real vs Predicho)
+          </div>
+          <div class="table-scroll">
+            <table id="cmTable"></table>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Capa</th>
+              <th>Tipo</th>
+              <th>Salida</th>
+              <th>Parámetros</th>
+            </tr>
+          </thead>
+          <tbody id="layersBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const PRESETS = [
+      {
+        label: "Operación Normal",
+        event_id: "EVT-NORMAL",
+        tx_amount_usd: 320, deviation_pct: 8, control_failures_30d: 0, manual_overrides: 0,
+        after_hours_activity: 0, privileged_access: 0, third_party_exposure: 0, unresolved_alerts: 0
+      },
+      {
+        label: "Anomalía Operativa",
+        event_id: "EVT-ANOMALIA",
+        tx_amount_usd: 2400, deviation_pct: 85, control_failures_30d: 3, manual_overrides: 2,
+        after_hours_activity: 1, privileged_access: 0, third_party_exposure: 1, unresolved_alerts: 2
+      },
+      {
+        label: "Riesgo Crítico",
+        event_id: "EVT-CRITICO",
+        tx_amount_usd: 22500, deviation_pct: 240, control_failures_30d: 8, manual_overrides: 6,
+        after_hours_activity: 1, privileged_access: 1, third_party_exposure: 1, unresolved_alerts: 7
+      }
+    ];
+
+    const FIELDS = [
+      "tx_amount_usd", "deviation_pct", "control_failures_30d", "manual_overrides",
+      "after_hours_activity", "privileged_access", "third_party_exposure", "unresolved_alerts"
+    ];
+
+    let activeEventId = "EVT-WEB-01";
+    const errorBanner = document.getElementById("errorBanner");
+
+    function el(tag, cls, text) {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined && text !== null) n.textContent = String(text);
+      return n;
+    }
+
+    function renderPresets() {
+      const box = document.getElementById("presetChips");
+      PRESETS.forEach((p) => {
+        const btn = el("button", "chip", p.label);
+        btn.type = "button";
+        btn.addEventListener("click", () => {
+          activeEventId = p.event_id;
+          FIELDS.forEach((k) => { document.getElementById(k).value = p[k]; });
+        });
+        box.appendChild(btn);
+      });
+    }
+
+    function renderPrediction(p) {
+      const out = document.getElementById("predictionOutput");
+      out.replaceChildren();
+      const clsStyle = p.predicted_class_id === 0 ? "ok" : (p.predicted_class_id === 1 ? "warn" : "danger");
+
+      const banner = el("div", "pred-banner");
+      const left = el("div");
+      left.append(
+        el("div", "pred-title", p.predicted_class),
+        el("div", "", "Confianza Softmax: " + p.confidence_pct + "% · Modelo: " + p.model_name)
+      );
+      banner.append(left, el("span", "badge " + clsStyle, "CLASE " + p.predicted_class_id + " · " + p.predicted_class.toUpperCase()));
+      out.appendChild(banner);
+
+      const rec = el("p", "", p.recommendation);
+      rec.style.fontSize = "0.89rem";
+      out.appendChild(rec);
+
+      p.probabilities.forEach((item) => {
+        const row = el("div", "prob-row");
+        row.appendChild(el("strong", "", item.class_name));
+        const track = el("div", "bar-track");
+        const fill = el("div", "bar-fill c" + item.class_id);
+        fill.style.width = Math.max(1, Math.round(item.pct)) + "%";
+        track.appendChild(fill);
+        row.append(track, el("span", "", item.pct.toFixed(1) + "%"));
+        out.appendChild(row);
+      });
+
+      const sigTitle = el("div", "", "Principales indicadores operativos (z-score vs línea base):");
+      sigTitle.style.fontSize = "0.78rem";
+      sigTitle.style.fontWeight = "700";
+      sigTitle.style.color = "var(--muted)";
+      sigTitle.style.margin = "14px 0 8px";
+      out.appendChild(sigTitle);
+
+      p.top_signals.forEach((s) => {
+        const r = el("div", "signal-row");
+        r.append(
+          el("span", "", s.label + " = " + s.value),
+          el("span", "badge " + (s.elevated ? "danger" : "neutral"), (s.elevated ? "Elevado " : "Normal ") + "(z=" + s.z_score + ")")
+        );
+        out.appendChild(r);
+      });
+    }
+
+    function renderAccuracyChart(history) {
+      const box = document.getElementById("chartBox");
+      box.replaceChildren();
+      const acc = history.accuracy || [];
+      const valAcc = history.val_accuracy || [];
+      const n = acc.length;
+      if (!n) return;
+
+      const w = 480, h = 155, pad = 28;
+      const svgNS = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+      svg.style.width = "100%";
+      svg.style.height = "auto";
+
+      function pts(series) {
+        return series.map((v, i) => {
+          const x = pad + (i / Math.max(n - 1, 1)) * (w - pad * 2);
+          const y = (h - pad) - Math.min(1, Math.max(0, v)) * (h - pad * 2);
+          return x.toFixed(1) + "," + y.toFixed(1);
+        }).join(" ");
+      }
+
+      [0, 0.5, 1].forEach((lvl) => {
+        const y = (h - pad) - lvl * (h - pad * 2);
+        const line = document.createElementNS(svgNS, "line");
+        line.setAttribute("x1", pad); line.setAttribute("x2", w - pad);
+        line.setAttribute("y1", y); line.setAttribute("y2", y);
+        line.setAttribute("stroke", "#e2e8f0");
+        svg.appendChild(line);
+        const txt = document.createElementNS(svgNS, "text");
+        txt.setAttribute("x", 4); txt.setAttribute("y", y + 4);
+        txt.setAttribute("font-size", "10"); txt.setAttribute("fill", "#64748b");
+        txt.textContent = Math.round(lvl * 100) + "%";
+        svg.appendChild(txt);
+      });
+
+      const pTrain = document.createElementNS(svgNS, "polyline");
+      pTrain.setAttribute("fill", "none"); pTrain.setAttribute("stroke", "#7c3aed"); pTrain.setAttribute("stroke-width", "2.5");
+      pTrain.setAttribute("points", pts(acc));
+      svg.appendChild(pTrain);
+
+      const pVal = document.createElementNS(svgNS, "polyline");
+      pVal.setAttribute("fill", "none"); pVal.setAttribute("stroke", "#059669"); pVal.setAttribute("stroke-width", "2.5");
+      pVal.setAttribute("stroke-dasharray", "5,3");
+      pVal.setAttribute("points", pts(valAcc));
+      svg.appendChild(pVal);
+
+      const legend = el("div", "", "Accuracy por época (" + n + " épocas) — Morado: Train | Verde punteado: Validation");
+      legend.style.fontSize = "0.78rem";
+      legend.style.color = "var(--muted)";
+      legend.style.marginBottom = "6px";
+      box.append(legend, svg);
+    }
+
+    function renderConfusionMatrix(cm, classNames) {
+      const table = document.getElementById("cmTable");
+      table.replaceChildren();
+      const thead = document.createElement("thead");
+      const htr = document.createElement("tr");
+      htr.appendChild(el("th", "", "Real \\ Pred"));
+      classNames.forEach((name) => htr.appendChild(el("th", "", name.split(" ")[0])));
+      thead.appendChild(htr);
+
+      const tbody = document.createElement("tbody");
+      cm.forEach((row, rIdx) => {
+        const tr = document.createElement("tr");
+        tr.appendChild(el("td", "", classNames[rIdx]));
+        row.forEach((val, cIdx) => {
+          tr.appendChild(el("td", rIdx === cIdx ? "diag" : "", String(val)));
+        });
+        tbody.appendChild(tr);
+      });
+      table.append(thead, tbody);
+    }
+
+    function renderMetrics(meta) {
+      document.getElementById("modelPill").textContent =
+        meta.framework + " · Test Acc " + (meta.test_accuracy * 100).toFixed(1) + "%";
+
+      const kpiRow = document.getElementById("kpiRow");
+      kpiRow.replaceChildren();
+      [
+        [(meta.test_accuracy * 100).toFixed(1) + "%", "Test Accuracy"],
+        [meta.macro_f1.toFixed(3), "Macro F1"],
+        [meta.epochs_trained, "Épocas"],
+        [meta.total_params.toLocaleString(), "Parámetros MLP"]
+      ].forEach(([val, lbl]) => {
+        const k = el("div", "kpi");
+        k.append(el("div", "kpi-val", val), el("div", "kpi-lbl", lbl));
+        kpiRow.appendChild(k);
+      });
+
+      renderAccuracyChart(meta.history);
+      renderConfusionMatrix(meta.confusion_matrix, meta.class_names);
+
+      const tbody = document.getElementById("layersBody");
+      tbody.replaceChildren();
+      meta.layers.forEach((l) => {
+        const tr = document.createElement("tr");
+        tr.append(
+          el("td", "", l.name),
+          el("td", "", l.type),
+          el("td", "", l.output_shape),
+          el("td", "", l.params.toLocaleString())
+        );
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("eventForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorBanner.style.display = "none";
+      const payload = { event_id: activeEventId };
+      FIELDS.forEach((k) => { payload[k] = Number(document.getElementById(k).value); });
+
+      const res = await fetch("/api/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        errorBanner.textContent = data.error || "Error en clasificación";
+        errorBanner.style.display = "block";
+        return;
+      }
+      renderPrediction(data.result);
+    });
+
+    document.getElementById("retrainBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("retrainBtn");
+      btn.disabled = true;
+      btn.textContent = "Entrenando MLP...";
+      try {
+        const res = await fetch("/api/retrain", { method: "POST" });
+        renderMetrics(await res.json());
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Re-entrenar MLP";
+      }
+    });
+
+    renderPresets();
+    fetch("/api/metrics").then((r) => r.json()).then(renderMetrics);
+  </script>
+</body>
+</html>
